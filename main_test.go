@@ -47,4 +47,3 @@ func TestAPI(t *testing.T) {
 		t.Fatal("status mismatch")
 	}
 }
-func unusedExample() {}
