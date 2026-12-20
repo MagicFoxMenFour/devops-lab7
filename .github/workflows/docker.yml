@@ -1,0 +1,35 @@
+name: Docker
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    env:
+      OWNER: ${{ secrets.DOCKERHUB_USERNAME }}
+      TOKEN_SET: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - run: docker build -t lab7 .
+      - name: Smoke test
+        run: |
+          docker run -d -p 127.0.0.1:8080:8080 lab7
+          curl --retry 5 --retry-connrefused -fsS -H 'Content-Type: application/json' -d '{"user_id":"u16","plan":"Plus","price":490}' localhost:8080/subscriptions | jq -e .id
+      - uses: docker/login-action@v3
+        if: env.OWNER != '' && env.TOKEN_SET == 'true'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Push
+        if: env.OWNER != '' && env.TOKEN_SET == 'true'
+        run: |
+          docker tag lab7 "$OWNER/devops-lab7:main"
+          docker push "$OWNER/devops-lab7:main"

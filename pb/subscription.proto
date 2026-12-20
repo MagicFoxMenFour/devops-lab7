@@ -1,0 +1,18 @@
+syntax = "proto3";
+package lab6;
+option go_package = "lab6/pb";
+message Subscription {
+ string id = 1;
+ string user_id = 2;
+ string plan = 3;
+ double price = 4;
+ int64 start_date = 5;
+ bool active = 6;
+}
+message ID { string id = 1; }
+message Empty {}
+service Subscriptions {
+ rpc Create(Subscription) returns (ID);
+ rpc GetByID(ID) returns (Subscription);
+ rpc Cancel(ID) returns (Empty);
+}
